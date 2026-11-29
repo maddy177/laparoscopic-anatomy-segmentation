@@ -11,3 +11,5 @@
 - Disk is about 20.9 GB, single_organ is about 19.4 GB: stream and write small resized copies instead of loading the full set
 - Presence flags: labelled organ is flagged visible in 7,881 of 7,889 train rows (8 disagree, 2 rows have no organ flagged); 71% of train images show 2+ organs but only one has a mask
 - Plan to test: per-organ sigmoid outputs, loss counted only where known (labelled organ, or organ flagged absent); organs flagged visible but unmasked are ignored
+- OPEN: single_organ spleen frames of test surgery 14 (54 rows, frame_id 0-53) have no presence flag set; checking whether masks are empty
+- OPEN: unclear whether (surgery_id, frame_id) identifies the same photo across organ rows (2,431 distinct pairs for 13,195 rows); to check by comparing images
