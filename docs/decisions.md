@@ -9,3 +9,5 @@
 - Each single_organ image has a mask for ONE organ only; masked loss needed. Presence columns being checked as extra supervision
 - Per-organ validation is always only 3 surgeries and test 5 surgeries, so scores are noisy; consider surgery-grouped cross-validation later
 - Disk is about 20.9 GB, single_organ is about 19.4 GB: stream and write small resized copies instead of loading the full set
+- Presence flags: labelled organ is flagged visible in 7,881 of 7,889 train rows (8 disagree, 2 rows have no organ flagged); 71% of train images show 2+ organs but only one has a mask
+- Plan to test: per-organ sigmoid outputs, loss counted only where known (labelled organ, or organ flagged absent); organs flagged visible but unmasked are ignored
