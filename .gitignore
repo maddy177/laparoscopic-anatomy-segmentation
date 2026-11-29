@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# data, model weights and outputs never go in git
+data/
+*.parquet
+*.pt
+*.pth
+*.onnx
+*.ckpt
+checkpoints/
+outputs/
