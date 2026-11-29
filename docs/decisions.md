@@ -5,3 +5,7 @@
 - Official split is by surgery: multi_organ has 15 / 3 / 5 surgeries in train / validation / test; leakage assertion passed. Validation has only 3 surgeries, so scores will be noisy
 - Deployment and public demo postponed; focus on model quality, per-class results and uncertainty
 - Cross-dataset test later: CholecSeg8k on the shared classes (liver, abdominal wall)
+- Main training set: single_organ (13,195 images, 11 organs, 21/3/8 surgeries train/val/test; verified row counts match the card)
+- Each single_organ image has a mask for ONE organ only; masked loss needed. Presence columns being checked as extra supervision
+- Per-organ validation is always only 3 surgeries and test 5 surgeries, so scores are noisy; consider surgery-grouped cross-validation later
+- Disk is about 20.9 GB, single_organ is about 19.4 GB: stream and write small resized copies instead of loading the full set
