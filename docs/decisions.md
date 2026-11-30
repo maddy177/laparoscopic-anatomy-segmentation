@@ -13,3 +13,5 @@
 - Plan to test: per-organ sigmoid outputs, loss counted only where known (labelled organ, or organ flagged absent); organs flagged visible but unmasked are ignored
 - RESOLVED: all 13,195 single_organ masks are non-empty; the 54 spleen frames of test surgery 14 have valid masks but all presence flags are off. Presence flags are therefore unreliable: use them only as weak evidence (ignore them at first, test 'flagged absent' as an experiment later)
 - OPEN: unclear whether (surgery_id, frame_id) identifies the same photo across organ rows (2,431 distinct pairs for 13,195 rows); to check by comparing images
+- Mask sizes: median coverage from 24.7% (abdominal wall) to 0.86% (ureter); 80 masks under 0.1% of the frame, rare and probably annotation noise (ureter 28). Check image size against thin structures before training.
+- Metric blind spot: scoring only on images labelled for an organ never penalises painting it elsewhere; plan to also report false alarms where weak flags say the organ is absent (flags are imperfect).
