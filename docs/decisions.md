@@ -15,3 +15,5 @@
 - OPEN: unclear whether (surgery_id, frame_id) identifies the same photo across organ rows (2,431 distinct pairs for 13,195 rows); to check by comparing images
 - Mask sizes: median coverage from 24.7% (abdominal wall) to 0.86% (ureter); 80 masks under 0.1% of the frame, rare and probably annotation noise (ureter 28). Check image size against thin structures before training.
 - Metric blind spot: scoring only on images labelled for an organ never penalises painting it elsewhere; plan to also report false alarms where weak flags say the organ is absent (flags are imperfect).
+- Training data: 640x512 master copy (src/prepare.py): photos JPEG q95, masks 8-bit soft masks (2x2 box average, 5 levels). Built in ~23 min, 197 parquet shards (118/28/51), 1.40 GB; stored as the output of Kaggle notebook dsad-05-build-master and attached as input elsewhere.
+- Image size: 640x512 chosen after measuring how many masks fall under 100 pixels (3 at 640x512 vs 19 ureter masks at 384x320). Plan: whole frames first; random crops if GPU memory requires.
