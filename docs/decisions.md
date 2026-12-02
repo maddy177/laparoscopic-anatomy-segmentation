@@ -23,3 +23,4 @@
 - GPU smoke test (Kaggle T4, 15.6 GB): whole 640x512 frames fit with fp16; batch 8 uses 3.0 GB at 0.16 s/step (batch 16: 5.8 GB, 0.30 s/step). Crops not needed.
 - Overfit test (16 train images, 200 steps): loss 1.17 -> 0.5, mean IoU 0.07 -> 0.66; pancreas images stayed at IoU 0.00 (under investigation, 600-step rerun).
 - Full 1280x1024 training is plausible on the GPU by extrapolation (unmeasured); storage is the blocker. Possible later experiment for thin organs.
+- Overfit test, 600 steps on 16 train images: mean IoU 0.67 (200 steps) -> 0.81 (400) -> 0.88 (600). Pancreas needed about 3x more steps than other organs (0.00 at 200 steps, 0.53-0.75 at 600), so no bug, but small low-contrast organs learn late and may be weakest in real training. This proves the pipeline can learn, not that it generalises.
