@@ -1,0 +1,10 @@
+# First real experiment. These values are my starting guesses, not tuned.
+name: segformer_b0_640x512
+pretrained: nvidia/mit-b0
+image_size: [512, 640]      # height, width of the master copy
+batch_size: 8               # measured: 3.0 GB, 0.16 s/step on a T4
+epochs: 30                  # guess; we watch the validation curve before trusting it
+lr: 0.0002                  # same as the overfit test
+weight_decay: 0.01
+dice_weight: 1.0
+seed: 0
