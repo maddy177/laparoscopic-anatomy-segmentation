@@ -20,3 +20,6 @@
 - M2 done. Master copy verified: 197 shards, split matches frozen file, max area drift 0.0014 points, no mask vanishes at soft threshold 0.5.
 - Model design (to be tested): SegFormer-B0, 11 sigmoid channels (one per organ), loss scored only on the labelled organ's channel (masked loss); false alarms on frames where weak flags say an organ is absent to be reported separately.
 - Note: NVIDIA's pretrained SegFormer weights are non-commercial; keep in model card.
+- GPU smoke test (Kaggle T4, 15.6 GB): whole 640x512 frames fit with fp16; batch 8 uses 3.0 GB at 0.16 s/step (batch 16: 5.8 GB, 0.30 s/step). Crops not needed.
+- Overfit test (16 train images, 200 steps): loss 1.17 -> 0.5, mean IoU 0.07 -> 0.66; pancreas images stayed at IoU 0.00 (under investigation, 600-step rerun).
+- Full 1280x1024 training is plausible on the GPU by extrapolation (unmeasured); storage is the blocker. Possible later experiment for thin organs.
