@@ -17,3 +17,6 @@
 - Metric blind spot: scoring only on images labelled for an organ never penalises painting it elsewhere; plan to also report false alarms where weak flags say the organ is absent (flags are imperfect).
 - Training data: 640x512 master copy (src/prepare.py): photos JPEG q95, masks 8-bit soft masks (2x2 box average, 5 levels). Built in ~23 min, 197 parquet shards (118/28/51), 1.40 GB; stored as the output of Kaggle notebook dsad-05-build-master and attached as input elsewhere.
 - Image size: 640x512 chosen after measuring how many masks fall under 100 pixels (3 at 640x512 vs 19 ureter masks at 384x320). Plan: whole frames first; random crops if GPU memory requires.
+- M2 done. Master copy verified: 197 shards, split matches frozen file, max area drift 0.0014 points, no mask vanishes at soft threshold 0.5.
+- Model design (to be tested): SegFormer-B0, 11 sigmoid channels (one per organ), loss scored only on the labelled organ's channel (masked loss); false alarms on frames where weak flags say an organ is absent to be reported separately.
+- Note: NVIDIA's pretrained SegFormer weights are non-commercial; keep in model card.
