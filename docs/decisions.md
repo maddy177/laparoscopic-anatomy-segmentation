@@ -1,27 +1,41 @@
-# Decisions so far
-- Dataset: DSAD (colorectal), CC BY 4.0, Hugging Face repo nct-tso/dsad
-- 32 surgeries, 11 anatomical structures; official train/validation/test split with a surgery_id column
-- multi_organ config is small (1,430 images, stomach subset, 7 organs, no ureter/vessels); used first to build the pipeline. single_organ (about 19.4 GB, one binary mask per image) is needed for all 11 classes and needs masked loss + streaming (disk is about 20.9 GB)
-- Official split is by surgery: multi_organ has 15 / 3 / 5 surgeries in train / validation / test; leakage assertion passed. Validation has only 3 surgeries, so scores will be noisy
-- Deployment and public demo postponed; focus on model quality, per-class results and uncertainty
-- Cross-dataset test later: CholecSeg8k on the shared classes (liver, abdominal wall)
-- Main training set: single_organ (13,195 images, 11 organs, 21/3/8 surgeries train/val/test; verified row counts match the card)
-- Each single_organ image has a mask for ONE organ only; masked loss needed. Presence columns being checked as extra supervision
-- Per-organ validation is always only 3 surgeries and test 5 surgeries, so scores are noisy; consider surgery-grouped cross-validation later
-- Disk is about 20.9 GB, single_organ is about 19.4 GB: stream and write small resized copies instead of loading the full set
-- Presence flags: labelled organ is flagged visible in 7,881 of 7,889 train rows (8 disagree, 2 rows have no organ flagged); 71% of train images show 2+ organs but only one has a mask
-- Plan to test: per-organ sigmoid outputs, loss counted only where known (labelled organ, or organ flagged absent); organs flagged visible but unmasked are ignored
-- RESOLVED: all 13,195 single_organ masks are non-empty; the 54 spleen frames of test surgery 14 have valid masks but all presence flags are off. Presence flags are therefore unreliable: use them only as weak evidence (ignore them at first, test 'flagged absent' as an experiment later)
-- OPEN: unclear whether (surgery_id, frame_id) identifies the same photo across organ rows (2,431 distinct pairs for 13,195 rows); to check by comparing images
-- Mask sizes: median coverage from 24.7% (abdominal wall) to 0.86% (ureter); 80 masks under 0.1% of the frame, rare and probably annotation noise (ureter 28). Check image size against thin structures before training.
-- Metric blind spot: scoring only on images labelled for an organ never penalises painting it elsewhere; plan to also report false alarms where weak flags say the organ is absent (flags are imperfect).
-- Training data: 640x512 master copy (src/prepare.py): photos JPEG q95, masks 8-bit soft masks (2x2 box average, 5 levels). Built in ~23 min, 197 parquet shards (118/28/51), 1.40 GB; stored as the output of Kaggle notebook dsad-05-build-master and attached as input elsewhere.
-- Image size: 640x512 chosen after measuring how many masks fall under 100 pixels (3 at 640x512 vs 19 ureter masks at 384x320). Plan: whole frames first; random crops if GPU memory requires.
-- M2 done. Master copy verified: 197 shards, split matches frozen file, max area drift 0.0014 points, no mask vanishes at soft threshold 0.5.
-- Model design (to be tested): SegFormer-B0, 11 sigmoid channels (one per organ), loss scored only on the labelled organ's channel (masked loss); false alarms on frames where weak flags say an organ is absent to be reported separately.
-- Note: NVIDIA's pretrained SegFormer weights are non-commercial; keep in model card.
-- GPU smoke test (Kaggle T4, 15.6 GB): whole 640x512 frames fit with fp16; batch 8 uses 3.0 GB at 0.16 s/step (batch 16: 5.8 GB, 0.30 s/step). Crops not needed.
-- Overfit test (16 train images, 200 steps): loss 1.17 -> 0.5, mean IoU 0.07 -> 0.66; pancreas images stayed at IoU 0.00 (under investigation, 600-step rerun).
-- Full 1280x1024 training is plausible on the GPU by extrapolation (unmeasured); storage is the blocker. Possible later experiment for thin organs.
-- Overfit test, 600 steps on 16 train images: mean IoU 0.67 (200 steps) -> 0.81 (400) -> 0.88 (600). Pancreas needed about 3x more steps than other organs (0.00 at 200 steps, 0.53-0.75 at 600), so no bug, but small low-contrast organs learn late and may be weakest in real training. This proves the pipeline can learn, not that it generalises.
-- train.py: validation-only scoring each epoch, last.pt every epoch + best.pt, resume via --resume-from, log.jsonl. No augmentation in the first run (tested in M4). Best epoch is chosen on validation, which is only 3 surgeries, so the choice is noisy; test split is never loaded by train.py.
+# Decisions and findings (running log)
+
+## Scope and rules
+- Educational research project. Not a medical device, never for guiding real surgery. Deployment and public demo postponed until the model is good.
+- Dataset: DSAD (Dresden Surgical Anatomy Dataset), CC BY 4.0, Hugging Face repo nct-tso/dsad. Robot-assisted rectal resections, 32 surgeries, 11 structures. Labels are the dataset authors' work (three annotators plus expert review, per the dataset card). A medical student looked at the displayed labels at a glance; no independent audit was done.
+- Official split by surgery (21 train / 3 validation / 8 test), frozen in splits/dsad_split_v1.json and pinned by a test. The test split is locked: no script loads it until the final evaluation.
+- Compute: free Kaggle GPU (T4). Laptop is only a remote control.
+- NVIDIA's pretrained SegFormer weights (nvidia/mit-b0) are non-commercial; keep this in the model card.
+
+## Data findings (verified in notebooks)
+- single_organ config: 13,195 rows (train 7,889 / validation 1,978 / test 3,328). Each image has a mask for ONE organ only; according to the weak flags, 71% of train images show two or more organs, so the other organs are unknown, not background.
+- multi_organ config is small (1,430 images, stomach subset, 7 organs, no ureter, vessels or vesicular glands). Used only for early exploration; spleen and small intestine have no validation/test images there.
+- frame_id is most likely a per-organ counter (8 images compared by hash across organs); the unique key is (surgery_id, organ, frame_id).
+- No mask is empty. 80 masks cover under 0.1% of the frame (ureter 28), probably annotation noise.
+- Median mask coverage ranges from 24.7% (abdominal wall) to 0.86% (ureter).
+- Weak presence flags are unreliable: in 69 of 13,195 rows the labelled organ is not flagged visible (train 8, validation 2, test 59; 54 of the test rows are the spleen in test surgery 14, frames 0-53, where all flags are off although the masks are valid). Use flags only as weak evidence.
+- Public alternatives (not used so far): CholecSeg8k, Endoscapes, Cholec80 are non-commercial; videos overlap across some CAMMA datasets. Planned later: DSAD-trained model tested on CholecSeg8k for the shared classes (liver, abdominal wall).
+
+## Master copy for training
+- 640x512 master copy built by src/prepare.py: photos JPEG q95, masks 8-bit soft masks (2x2 box average, 5 levels), kept as hard masks at >= 0.5 in training. 197 parquet shards, 1.40 GB, built in about 23 minutes; stored as the output of Kaggle notebook dsad-05-build-master (never re-save that notebook).
+- Verified: shards match the frozen split, no leakage, max mask-area drift 0.0014 points, no mask loses all pixels at threshold 0.5 (this only shows every mask keeps at least one pixel).
+- Why 640x512: masks under 100 pixels: 4 at 640x512 (3 ureter, 1 vesicular gland), 15 at 512x416, 47 at 384x320 (19 of them ureter). Full 1280x1024 training is plausible on the GPU by extrapolation (unmeasured); storage is the blocker. Possible later experiment for thin organs.
+
+## Model and training
+- SegFormer-B0 (nvidia/mit-b0), 11 sigmoid channels (one per organ). Loss = BCE + Dice on the labelled organ's channel only (masked loss); other channels ignored. fp16 mixed precision, AdamW (lr 2e-4, weight decay 0.01), batch 8, 30 epochs, warmup + cosine schedule, no augmentation, seed 0.
+- GPU smoke test (T4, 15.6 GB): whole 640x512 frames fit; batch 8 uses 3.0 GB at 0.16 s/step, batch 16 uses 5.8 GB at 0.30 s/step. Crops not needed.
+- Overfit test (16 train images, 600 steps): mean IoU 0.67 (200 steps), 0.81 (400), 0.88 (600). Pancreas needed about 3x more steps (IoU 0.00 at 200). Shows the pipeline can learn, not that it generalises.
+- src/train.py: validation every epoch, last.pt each epoch and best.pt, resume tested, log.jsonl. Best epoch is picked on 3 validation surgeries, so it is noisy.
+
+## Run 001 results (validation only; final checkpoint = epoch 30)
+- Mean IoU 0.48 after epoch 1, plateau 0.57-0.60 from epoch about 11. Mean of the last 5 epochs 0.595, final epoch 0.594, best epoch 20 = 0.596. About 208 s/epoch, 1h46m total. Train loss fell from 0.78 to 0.09 while validation stayed flat (overfitting).
+- Per organ (mean of last 5 epochs): abdominal wall 0.84, small intestine 0.82, colon 0.72, spleen 0.67, stomach 0.63, pancreas 0.62, intestinal veins 0.54, liver 0.54, inferior mesenteric artery 0.48, vesicular glands 0.38, ureter 0.30.
+- Baselines on validation: predict nothing = 0.000; paint the whole frame = 0.083 (per organ 0.011 to 0.277).
+- Noise: an earlier identical-recipe run (lost editor session) had a last-5 mean of 0.585 vs 0.595. Per-surgery means 0.577 / 0.646 / 0.578. Differences under about 0.02 are not believable.
+- Failure rates: model paints nothing on 10.8% of ureter images, IoU below 0.1 on 38.5% of them; liver IoU below 0.1 on 16.3% but paints nothing on only 2.0%.
+- False alarms (images whose weak flag says the organ is absent; flags are imperfect, so this is an upper estimate): abdominal wall painted on 98.6% (mean 9.9% of the frame), colon 82.5%, small intestine 78.6%, stomach 76.9%, liver 60.4%, thin organs 28-47%. Likely cause: every training image contains its labelled organ, so no channel ever sees a negative. The mean IoU over labelled images overstates real quality.
+- Rule for comparing experiments: use the mean of the last 5 epochs' validation mean IoU, not the best epoch, and also report false alarms.
+
+## Next
+- Look at failures (viewer notebook), then run 002: absent-flagged channels trained towards "nothing here" (flag true but unlabelled stays ignored), compared with run 001 on IoU and false alarms.
+- Later: augmentation, higher resolution for the ureter, uncertainty and abstaining, cross-dataset test, then a single final run on the locked test split.
