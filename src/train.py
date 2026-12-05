@@ -110,7 +110,7 @@ def main():
             x, m, o = b["image"].to(dev), b["mask"].to(dev), b["organ"].to(dev)
             with torch.autocast("cuda", dtype=torch.float16):
                 logits = model(pixel_values=x).logits
-            loss = masked_organ_loss(logits.float(), m, o, cfg["dice_weight"])
+            loss = masked_organ_loss(logits.float(), m, o, cfg["dice_weight"], cfg.get("excl_weight", 0.0))
             if not math.isfinite(loss.item()):
                 raise RuntimeError("loss is NaN or infinite; stopping so we can look at it")
             opt.zero_grad(set_to_none=True)
