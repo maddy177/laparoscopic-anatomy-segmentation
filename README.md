@@ -2,7 +2,7 @@
 Anatomy segmentation with uncertainty for laparoscopic surgery images (education only)
 
 ## Status
-Work in progress. Milestone M2 done (frozen split, leakage test, dumb baselines).
+Work in progress. Milestones M0-M3 done; M4 (error analysis, run 002) in progress.
 
 ## Disclaimer
 Educational research project. Outputs may be wrong. Not a medical device, not for clinical use,
@@ -20,3 +20,4 @@ Official split by surgery (21 / 3 / 8): splits/dsad_split_v1.json. The test spli
 |---|---|---|---|
 | baseline-nothing | none | 0.000 | predicts the organ nowhere |
 | baseline-whole-frame | none | 0.083 | predicts the organ everywhere; per organ 0.011 (intestinal veins) to 0.277 (abdominal wall) |
+| run001 | SegFormer-B0, 640x512, 30 epochs | 0.595 (mean of last 5 epochs) | ureter 0.30 and vesicular glands 0.38 weakest; paints organs where flags say absent (see docs/decisions.md) |
