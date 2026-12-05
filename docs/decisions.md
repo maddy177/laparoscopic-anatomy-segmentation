@@ -15,6 +15,7 @@
 - Median mask coverage ranges from 24.7% (abdominal wall) to 0.86% (ureter).
 - Weak presence flags are unreliable: in 69 of 13,195 rows the labelled organ is not flagged visible (train 8, validation 2, test 59; 54 of the test rows are the spleen in test surgery 14, frames 0-53, where all flags are off although the masks are valid). Use flags only as weak evidence.
 - Public alternatives (not used so far): CholecSeg8k, Endoscapes, Cholec80 are non-commercial; videos overlap across some CAMMA datasets. Planned later: DSAD-trained model tested on CholecSeg8k for the shared classes (liver, abdominal wall).
+- Mask overlap (multi_organ train, 863 images, 7 organs only): 0.031% of labelled pixels are claimed by two organs; 206 of 863 images have at least one overlapping pixel, biggest pairs liver+stomach and abdominal wall+stomach (about 29,000 pixels each over the whole set). Organs are effectively exclusive, which supports an exclusivity loss term. Not checked for ureter, vessels, vesicular glands.
 
 ## Master copy for training
 - 640x512 master copy built by src/prepare.py: photos JPEG q95, masks 8-bit soft masks (2x2 box average, 5 levels), kept as hard masks at >= 0.5 in training. 197 parquet shards, 1.40 GB, built in about 23 minutes; stored as the output of Kaggle notebook dsad-05-build-master (never re-save that notebook).
