@@ -1,0 +1,11 @@
+# Run 002: identical to run 001 except for the exclusivity term in the loss.
+name: segformer_b0_exclusivity
+pretrained: nvidia/mit-b0
+image_size: [512, 640]
+batch_size: 8
+epochs: 30                  # same as run 001, so the comparison is fair
+lr: 0.0002
+weight_decay: 0.01
+dice_weight: 1.0
+excl_weight: 1.0            # starting guess, not tuned
+seed: 0
