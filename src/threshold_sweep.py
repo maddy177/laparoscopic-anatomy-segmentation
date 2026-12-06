@@ -17,7 +17,7 @@ from src.dataset import ORGANS, ORGAN_TO_IDX
 from src.eval_table import COLS, decode
 from src.sweep_stats import aggregate
 
-THRS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+THRS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]
 
 
 def main():
