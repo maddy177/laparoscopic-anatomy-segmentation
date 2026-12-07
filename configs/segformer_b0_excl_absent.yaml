@@ -1,0 +1,12 @@
+# Run 003: run 002 (exclusivity 1.0) plus the absent-flag term.
+name: segformer_b0_excl_absent
+pretrained: nvidia/mit-b0
+image_size: [512, 640]
+batch_size: 8
+epochs: 30
+lr: 0.0002
+weight_decay: 0.01
+dice_weight: 1.0
+excl_weight: 1.0
+absent_weight: 0.3          # starting guess, not tuned
+seed: 0
