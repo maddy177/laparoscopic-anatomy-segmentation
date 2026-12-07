@@ -14,6 +14,19 @@ MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)   # ImageNet statistics
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)    # pretrained weights expect
 
 
+def absent_vector(flags, k):
+    """flags: 11 bools, the weak presence flags in ORGANS order; k: index of the labelled organ.
+    Returns an (11,) bool array: True where the flag says the organ is absent AND the flags can
+    be trusted. If the labelled organ itself is not flagged visible, the flags contradict the
+    mask, so nothing from that image is trusted."""
+    flags = np.asarray(flags, dtype=bool)
+    if not flags[k]:
+        return np.zeros(len(flags), dtype=bool)
+    absent = ~flags
+    absent[k] = False
+    return absent
+
+
 class DSADMaster(Dataset):
     def __init__(self, shard_dir, split, every_nth_shard=1):
         # shards are sorted by organ, so every_nth_shard > 1 gives a spread of organs
@@ -22,7 +35,7 @@ class DSADMaster(Dataset):
         self.rows = []
         for f in files:
             self.rows += pq.read_table(
-                f, columns=["surgery_id", "frame_id", "organ", "image", "mask"]).to_pylist()
+                f, columns=["surgery_id", "frame_id", "organ", "image", "mask"] + ORGANS).to_pylist()
 
     def __len__(self):
         return len(self.rows)
@@ -33,7 +46,10 @@ class DSADMaster(Dataset):
         img = (img - MEAN) / STD
         soft = np.asarray(Image.open(io.BytesIO(r["mask"])), dtype=np.float32) / 255.0
         mask = (soft >= 0.5).astype(np.float32)    # keep pixels at least half covered
+        k = ORGAN_TO_IDX[r["organ"]]
+        absent = absent_vector([bool(r[o]) for o in ORGANS], k)
         return {"image": torch.from_numpy(img).permute(2, 0, 1),     # (3, 512, 640)
                 "mask": torch.from_numpy(mask)[None],                # (1, 512, 640)
-                "organ": ORGAN_TO_IDX[r["organ"]],
+                "organ": k,
+                "absent": torch.from_numpy(absent),                  # (11,) bool
                 "surgery_id": str(r["surgery_id"])}
