@@ -21,3 +21,4 @@ Official split by surgery (21 / 3 / 8): splits/dsad_split_v1.json. The test spli
 | baseline-nothing | none | 0.000 | predicts the organ nowhere |
 | baseline-whole-frame | none | 0.083 | predicts the organ everywhere; per organ 0.011 (intestinal veins) to 0.277 (abdominal wall) |
 | run001 | SegFormer-B0, 640x512, 30 epochs | 0.595 (mean of last 5 epochs) | ureter 0.30 and vesicular glands 0.38 weakest; paints organs where flags say absent (see docs/decisions.md) |
+| run002 | SegFormer-B0 + exclusivity loss | 0.556 (mean of two runs: 0.549, 0.5625) | false alarms 23% vs 57% for run001; costs about 0.03-0.04 IoU |
