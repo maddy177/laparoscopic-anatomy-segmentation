@@ -1,7 +1,8 @@
 """Threshold sweep for one checkpoint, VALIDATION split only (the test split is not allowed).
 
-For each decision threshold: per-organ mean IoU on images labelled for that organ, and the
-false-alarm rate on images whose weak flag says the organ is absent. Writes one CSV.
+For each decision threshold: per-organ mean IoU on images labelled for that organ, the share of
+those images where the organ is not painted at all, and the false-alarm rate on images whose weak
+flag says the organ is absent. Writes one CSV.
 Run from the repo root:
   python -m src.threshold_sweep --ckpt last.pt --shards DIR --name run001 --out sweep_run001.csv
 """
@@ -17,7 +18,7 @@ from src.dataset import ORGANS, ORGAN_TO_IDX
 from src.eval_table import COLS, decode
 from src.sweep_stats import aggregate
 
-THRS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]
+THRS = [0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9, 0.99]
 
 
 def main():
@@ -72,7 +73,7 @@ def main():
                    {t: np.concatenate(area[t]) for t in THRS},
                    np.array(organs), np.array(flags), ORGANS)
     df.to_csv(args.out, index=False)
-    summary = df.groupby("threshold")[["mean_iou", "false_alarm_pct"]].mean().round(3)
+    summary = df.groupby("threshold")[["mean_iou", "false_alarm_pct", "painted_nothing_pct"]].mean().round(3)
     print("\naverage over the 11 organs, by threshold:")
     print(summary.to_string())
 
