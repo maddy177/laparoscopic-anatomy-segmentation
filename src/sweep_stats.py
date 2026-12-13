@@ -10,7 +10,8 @@ def aggregate(model, thresholds, iou_by_thr, area_by_thr, organs, flags, organ_n
     organs: (N,) index of the labelled organ; flags: (N, K) weak presence flags (bool)
     False alarm = channel k paints more than fa_cut % of the frame on an image whose flag says
     organ k is absent. Images whose own labelled organ is not flagged visible are dropped from the
-    false-alarm count (their flags contradict their mask)."""
+    false-alarm count (their flags contradict their mask).
+    painted_nothing_pct = share of images labelled for organ k where channel k paints no pixel at all."""
     organs = np.asarray(organs)
     flags = np.asarray(flags, dtype=bool)
     own_ok = flags[np.arange(len(organs)), organs]
@@ -25,6 +26,7 @@ def aggregate(model, thresholds, iou_by_thr, area_by_thr, organs, flags, organ_n
                 "model": model, "threshold": t, "organ": name,
                 "mean_iou": float(iou[labelled].mean()) if labelled.any() else float("nan"),
                 "n_labelled": int(labelled.sum()),
+                "painted_nothing_pct": float((area[labelled, k] == 0).mean() * 100) if labelled.any() else float("nan"),
                 "false_alarm_pct": float((area[absent, k] > fa_cut).mean() * 100) if absent.any() else float("nan"),
                 "n_absent": int(absent.sum()),
             })
