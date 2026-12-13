@@ -24,3 +24,16 @@ def test_aggregate_on_a_tiny_hand_made_case():
     assert abs(df.loc["b", "false_alarm_pct"] - 100.0) < 1e-9  # both paint b above 0.1%
     assert df.loc["c", "n_absent"] == 1                        # only image 0 (1 and 2 have c visible or labelled)
     assert df.loc["c", "false_alarm_pct"] == 0.0
+
+def test_painted_nothing_counts_labelled_images_with_zero_predicted_area():
+    names = ["a", "b"]
+    organs = [0, 0, 0, 1]                       # three images labelled a, one labelled b
+    flags = [[1, 0], [1, 0], [1, 0], [0, 1]]
+    iou = {0.5: [0.5, 0.0, 0.0, 0.7]}
+    area = {0.5: [[3.0, 0.0],                   # image 0: a painted
+                  [0.0, 0.0],                   # image 1: a painted nothing
+                  [0.0, 1.0],                   # image 2: a painted nothing
+                  [0.0, 2.0]]}                  # image 3: b painted
+    df = aggregate("m", [0.5], iou, area, organs, flags, names).set_index("organ")
+    assert abs(df.loc["a", "painted_nothing_pct"] - 200 / 3) < 1e-9
+    assert df.loc["b", "painted_nothing_pct"] == 0.0
