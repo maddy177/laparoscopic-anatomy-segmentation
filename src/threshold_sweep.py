@@ -37,7 +37,8 @@ def main():
         ck["config"]["pretrained"], num_labels=len(ORGANS))
     model.load_state_dict(ck["model"])
     model.to(dev).eval()
-    print(args.name, "- checkpoint from epoch", ck["epoch"])
+    blank = ck["config"].get("blank_from_row")           # same preprocessing as in training
+    print(args.name, "- checkpoint from epoch", ck["epoch"], "| blank_from_row:", blank)
 
     files = sorted(glob.glob(f"{args.shards}/validation_*.parquet"))      # validation only
     assert files, "no validation shards found"
@@ -48,7 +49,7 @@ def main():
         rows = pq.read_table(f, columns=COLS).to_pylist()
         for s in range(0, len(rows), args.batch_size):
             chunk = rows[s:s + args.batch_size]
-            xs, ms = zip(*[decode(r) for r in chunk])
+            xs, ms = zip(*[decode(r, blank) for r in chunk])
             x, m = torch.stack(xs).to(dev), torch.stack(ms).to(dev)            # m: (B, H, W)
             with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
                 logits = model(pixel_values=x).logits
