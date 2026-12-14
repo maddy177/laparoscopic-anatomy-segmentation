@@ -1,0 +1,13 @@
+# Run 004: run 003 plus blanking of the on-screen strip (rows 480 and below of the 512-row frame).
+name: segformer_b0_excl_absent_blank
+pretrained: nvidia/mit-b0
+image_size: [512, 640]
+batch_size: 8
+epochs: 30
+lr: 0.0002
+weight_decay: 0.01
+dice_weight: 1.0
+excl_weight: 1.0
+absent_weight: 0.3
+blank_from_row: 480         # the strip starts at about row 481; masks and scoring stay at full size
+seed: 0
