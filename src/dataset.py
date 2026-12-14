@@ -6,6 +6,8 @@ import torch
 from PIL import Image
 from torch.utils.data import Dataset
 
+from src.preprocess import blank_rows_from
+
 ORGANS = ["abdominal_wall", "colon", "inferior_mesenteric_artery", "intestinal_veins",
           "liver", "pancreas", "small_intestine", "spleen", "stomach", "ureter",
           "vesicular_glands"]                      # 11 segmented organs (uterus is not one)
@@ -28,10 +30,11 @@ def absent_vector(flags, k):
 
 
 class DSADMaster(Dataset):
-    def __init__(self, shard_dir, split, every_nth_shard=1):
+    def __init__(self, shard_dir, split, every_nth_shard=1, blank_from_row=None):
         # shards are sorted by organ, so every_nth_shard > 1 gives a spread of organs
         files = sorted(glob.glob(f"{shard_dir}/{split}_*.parquet"))[::every_nth_shard]
         assert files, f"no shards found for split '{split}' in {shard_dir}"
+        self.blank_from_row = blank_from_row         # None, or the first row to black out
         self.rows = []
         for f in files:
             self.rows += pq.read_table(
@@ -43,6 +46,7 @@ class DSADMaster(Dataset):
     def __getitem__(self, i):
         r = self.rows[i]
         img = np.asarray(Image.open(io.BytesIO(r["image"])).convert("RGB"), dtype=np.float32) / 255.0
+        img = blank_rows_from(img, self.blank_from_row)      # hide the on-screen strip, if asked
         img = (img - MEAN) / STD
         soft = np.asarray(Image.open(io.BytesIO(r["mask"])), dtype=np.float32) / 255.0
         mask = (soft >= 0.5).astype(np.float32)    # keep pixels at least half covered
