@@ -69,15 +69,16 @@ def main():
     dev = torch.device("cuda")
     cfg = yaml.safe_load(open(args.config))
     epochs = args.epochs or cfg["epochs"]
+    blank = cfg.get("blank_from_row")                    # None, or the first row to black out
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy(args.config, out / "config_used.yaml")
     set_seed(cfg["seed"])
 
     nth = 10 if args.max_images else 1                  # smoke test: spread over organs, load less
-    train_ds = subset(DSADMaster(args.shards, "train", every_nth_shard=nth), args.max_images)
-    val_ds = subset(DSADMaster(args.shards, "validation", every_nth_shard=nth), args.max_images)
-    print(f"train images: {len(train_ds)} | validation images: {len(val_ds)} | epochs: {epochs}")
+    train_ds = subset(DSADMaster(args.shards, "train", every_nth_shard=nth, blank_from_row=blank), args.max_images)
+    val_ds = subset(DSADMaster(args.shards, "validation", every_nth_shard=nth, blank_from_row=blank), args.max_images)
+    print(f"train images: {len(train_ds)} | validation images: {len(val_ds)} | epochs: {epochs} | blank_from_row: {blank}")
 
     g = torch.Generator()
     g.manual_seed(cfg["seed"])
