@@ -1,0 +1,23 @@
+# Run 005: run 004 plus training-time image variation (validation images are never changed).
+name: segformer_b0_excl_absent_blank_aug
+pretrained: nvidia/mit-b0
+image_size: [512, 640]
+batch_size: 8
+epochs: 30
+lr: 0.0002
+weight_decay: 0.01
+dice_weight: 1.0
+excl_weight: 1.0
+absent_weight: 0.3
+blank_from_row: 480
+seed: 0
+augment:
+  geo_prob: 0.8            # chance of a small rotation / scale / shift
+  rotate: 10               # degrees, plus or minus
+  scale: 0.1               # 0.9 to 1.1
+  shift: 0.05              # fraction of the frame, plus or minus
+  brightness: 0.2
+  contrast: 0.2
+  saturation: 0.2
+  blur_prob: 0.3
+  keep_min_area: 0.6       # skip a geometric change that would lose more than 40% of the organ
