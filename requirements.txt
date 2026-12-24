@@ -1,0 +1,12 @@
+# Versions from the Kaggle notebook environment, December 2026 (Python 3.13)
+datasets==4.8.5
+matplotlib==3.10.0
+numpy==2.1.3
+pandas==2.3.3
+pillow==13.0.0
+pyarrow==23.0.1
+pytest==8.4.2
+PyYAML==6.0.3
+transformers==5.20.2
+# Kaggle ships torch preinstalled; its version was not captured by the check
+torch
