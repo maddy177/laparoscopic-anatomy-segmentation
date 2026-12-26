@@ -28,6 +28,7 @@ def test_to_frame_has_one_row_per_organ_and_bin():
 def test_bucketize_matches_the_edges():
     torch = pytest.importorskip("torch")
     p = torch.tensor([0.0, 0.019, 0.02, 0.19, 0.2, 0.49, 0.5, 0.989, 0.99, 1.0])
-    got = torch.bucketize(p, torch.tensor(EDGES[1:-1]), right=True).numpy()
-    want = np.searchsorted(np.array(EDGES[1:-1]), p.numpy(), side="right")
+    edges32 = torch.tensor(EDGES[1:-1])                  # the code compares float32 with float32
+    got = torch.bucketize(p, edges32, right=True).numpy()
+    want = np.searchsorted(edges32.numpy(), p.numpy(), side="right")
     assert (got == want).all() and got.min() >= 0 and got.max() <= NB - 1
