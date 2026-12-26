@@ -1,0 +1,28 @@
+# Run 006: run 005 plus hard organs drawn more often (same number of pictures per epoch).
+name: segformer_b0_excl_absent_blank_aug_sampling
+pretrained: nvidia/mit-b0
+image_size: [512, 640]
+batch_size: 8
+epochs: 30
+lr: 0.0002
+weight_decay: 0.01
+dice_weight: 1.0
+excl_weight: 1.0
+absent_weight: 0.3
+blank_from_row: 480
+seed: 0
+augment:
+  geo_prob: 0.8
+  rotate: 10
+  scale: 0.1
+  shift: 0.05
+  brightness: 0.2
+  contrast: 0.2
+  saturation: 0.2
+  blur_prob: 0.3
+  keep_min_area: 0.6
+organ_weights:             # relative chance of a picture being drawn, by the organ it is labelled for
+  ureter: 3.0              # weakest: IoU 0.28, missed on 19% of its pictures
+  stomach: 2.0             # IoU 0.43, missed on 20%
+  inferior_mesenteric_artery: 2.0   # IoU 0.43
+  vesicular_glands: 2.0    # IoU 0.34
