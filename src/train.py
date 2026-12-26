@@ -12,12 +12,13 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader, Subset, WeightedRandomSampler
 from transformers import SegformerForSemanticSegmentation
 
 from src.dataset import DSADMaster, ORGANS
 from src.losses import masked_organ_loss
 from src.metrics import image_ious, per_organ_mean
+from src.sampling import make_weights, expected_share, row_organs
 
 
 def set_seed(seed):
@@ -71,6 +72,7 @@ def main():
     epochs = args.epochs or cfg["epochs"]
     blank = cfg.get("blank_from_row")                    # None, or the first row to black out
     aug = cfg.get("augment")                             # None, or a dict (training pictures only)
+    organ_weights = cfg.get("organ_weights")             # None, or a dict organ -> weight (training only)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy(args.config, out / "config_used.yaml")
@@ -82,12 +84,23 @@ def main():
     val_ds = subset(DSADMaster(args.shards, "validation", every_nth_shard=nth,
                                blank_from_row=blank), args.max_images)      # never augmented
     print(f"train images: {len(train_ds)} | validation images: {len(val_ds)} | epochs: {epochs} | "
-          f"blank_from_row: {blank} | augmentation: {'on' if aug else 'off'}")
+          f"blank_from_row: {blank} | augmentation: {'on' if aug else 'off'} | "
+          f"organ sampling weights: {'on' if organ_weights else 'off'}")
 
     g = torch.Generator()
     g.manual_seed(cfg["seed"])
-    train_loader = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, generator=g,
-                              num_workers=2, pin_memory=True, drop_last=True)
+    if organ_weights:
+        organs = row_organs(train_ds)
+        weights = make_weights(organs, organ_weights)
+        share = expected_share(organs, weights)
+        print("expected share of each epoch by organ:", {o: round(s * 100, 1) for o, s in sorted(share.items())})
+        # same number of pictures per epoch, drawn with replacement according to the weights
+        sampler = WeightedRandomSampler(weights, num_samples=len(train_ds), replacement=True, generator=g)
+        train_loader = DataLoader(train_ds, batch_size=cfg["batch_size"], sampler=sampler, generator=g,
+                                  num_workers=2, pin_memory=True, drop_last=True)
+    else:
+        train_loader = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, generator=g,
+                                  num_workers=2, pin_memory=True, drop_last=True)
     val_loader = DataLoader(val_ds, batch_size=cfg["batch_size"], shuffle=False,
                             num_workers=2, pin_memory=True)
 
